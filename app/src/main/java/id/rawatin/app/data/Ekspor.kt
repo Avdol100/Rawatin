@@ -61,7 +61,7 @@ object Ekspor {
             listOf("waktu", "data", "id", "kolom", "lama", "baru", "oleh"),
             db.changes().all().map { listOf(java.time.Instant.ofEpochMilli(it.updatedAt).toString(), it.entity, it.entityId, it.field, it.oldValue, it.newValue, it.byName) },
         )
-        berkas["BACA_SAYA.txt"] = "Ekspor Rawatin ${Fmt.tanggal(Fmt.hariIni())}\nBuka file .csv pakai Excel / Google Sheets.\nFoto ada di folder foto/ (kalau ikut diekspor).\n"
+        berkas["BACA_SAYA.txt"] = id.rawatin.app.domain.Bahasa.tr("Ekspor Rawatin ${Fmt.tanggal(Fmt.hariIni())}\nBuka file .csv pakai Excel / Google Sheets.\nFoto ada di folder foto/ (kalau ikut diekspor).\n")
 
         val keluar = File(context.cacheDir, "ekspor").apply { deleteRecursively(); mkdirs() }
         val zip = File(keluar, "rawatin-ekspor-${LocalDate.now()}.zip")
@@ -84,6 +84,6 @@ object Ekspor {
             putExtra(Intent.EXTRA_STREAM, uri)
             addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
         }
-        context.startActivity(Intent.createChooser(i, "Simpan / kirim ekspor").addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+        context.startActivity(Intent.createChooser(i, id.rawatin.app.domain.Bahasa.tr("Simpan / kirim ekspor")).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
     }
 }

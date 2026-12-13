@@ -47,6 +47,11 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.platform.LocalConfiguration
+import id.rawatin.app.domain.Bahasa
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.runtime.CompositionLocalProvider
+import android.content.res.Configuration
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -64,13 +69,15 @@ import id.rawatin.app.ui.theme.Warna
 /** Bentuk panel futuristik: dua sudut terpotong miring. Dipakai semua kartu & tombol. */
 val Bentuk = BentukSiber(potong = 16.dp, bulat = 10.dp)
 val BentukKecil = BentukSiber(potong = 10.dp, bulat = 7.dp)
+/** Untuk elemen kecil: chip, lencana, label. Satu keluarga bentuk di seluruh aplikasi. */
+val BentukMini = BentukSiber(potong = 6.dp, bulat = 4.dp)
 
 /**
  * Skala ukuran tetap supaya proporsi seragam di semua layar.
  * Jarak: 4/8/12/16/20. Tinggi: chip 36, tombol 48. Kotak ikon: 32 kecil, 40 sedang, 56 besar.
  */
 object Ukuran {
-    val chip = 36.dp
+    val chip = 40.dp
     val tombol = 48.dp
     val ikonKecil = 32.dp
     val ikonSedang = 40.dp
@@ -85,7 +92,7 @@ data class Aksi(val ikon: ImageVector, val label: String, val warna: Color, val 
 @Composable
 fun BarisAksi(aksi: List<Aksi>, modifier: Modifier = Modifier) {
     val g = LocalGaya.current
-    Row(modifier.fillMaxWidth().clip(Bentuk).background(g.kartu).padding(6.dp)) {
+    Row(modifier.fillMaxWidth().clip(Bentuk).background(g.kartu).tepiSiber(g.garis, Color.Transparent, Bentuk.potong, Bentuk.bulat).padding(6.dp)) {
         aksi.forEach { a ->
             Column(
                 Modifier.weight(1f).bisaDitekan(onClick = a.onClick).clip(BentukKecil).padding(vertical = 10.dp),
@@ -124,6 +131,8 @@ fun KartuBrutal(
     bentuk: BentukSiber = Bentuk,
     onClick: (() -> Unit)? = null,
     padding: PaddingValues = PaddingValues(16.dp),
+    /** Hiasan garis miring di pojok, khusus kartu sorotan utama yang besar. */
+    hias: Boolean = false,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     val g = LocalGaya.current
@@ -134,8 +143,10 @@ fun KartuBrutal(
             .clip(bentuk)
             .background(warna ?: g.kartu)
             .then(
-                if (warna == null) Modifier.tepiSiber(g.garis, g.aksen(Warna.Lime).copy(alpha = 0.85f), bentuk.potong, bentuk.bulat)
-                else Modifier.kisiSiber(teksDi(warna).copy(alpha = 0.07f), jarak = 22.dp).garisBahaya(teksDi(warna).copy(alpha = 0.5f))
+                // Kaidah: aksen neon = bisa ditekan. Kartu diam hanya bergaris tepi tipis.
+                if (warna == null) Modifier.tepiSiber(g.garis, if (onClick != null) g.neon(Warna.Lime).copy(alpha = 0.9f) else Color.Transparent, bentuk.potong, bentuk.bulat)
+                else Modifier.kisiSiber(teksDi(warna).copy(alpha = 0.07f), jarak = 22.dp)
+                    .then(if (hias) Modifier.garisBahaya(teksDi(warna).copy(alpha = 0.5f)) else Modifier)
             )
             .padding(padding),
         content = content,
@@ -160,7 +171,8 @@ fun TombolBrutal(
             .fillMaxWidth()
             .heightIn(min = Ukuran.tombol)
             .clip(BentukKecil)
-            .background(w)
+            .background(if (aktif) w else g.mati(warna))
+            .then(if (aktif) Modifier else Modifier.tepiSiber(g.tepiMati, Color.Transparent, BentukKecil.potong, BentukKecil.bulat))
             .padding(horizontal = 18.dp, vertical = 12.dp),
         horizontalArrangement = Arrangement.Center,
         verticalAlignment = Alignment.CenterVertically,
@@ -178,7 +190,8 @@ fun TombolGaris(teks: String, modifier: Modifier = Modifier, ikon: ImageVector? 
             .bisaDitekan(onClick = onClick)
             .heightIn(min = Ukuran.tombol)
             .clip(BentukKecil)
-            .background(g.kartu2)
+            .background(g.tombol2)
+            .tepiSiber(g.tepiTombol, Color.Transparent, BentukKecil.potong, BentukKecil.bulat)
             .padding(horizontal = 14.dp, vertical = 12.dp),
         horizontalArrangement = Arrangement.Center,
         verticalAlignment = Alignment.CenterVertically,
@@ -195,9 +208,9 @@ fun Chip(teks: String, terpilih: Boolean, warna: Color = Warna.Lime, ikon: Image
     val t = if (terpilih) teksDi(warna) else g.teks
     Row(
         Modifier
-            .clip(CircleShape)
+            .clip(BentukMini)
             .background(latar)
-            .then(if (terpilih) Modifier else Modifier.border(1.dp, g.garis, CircleShape))
+            .then(if (terpilih) Modifier else Modifier.border(1.dp, g.garis, BentukMini))
             .clickable(onClick = onClick)
             .height(Ukuran.chip)
             .padding(start = 14.dp, end = if (jumlah != null && jumlah > 0) 7.dp else 14.dp),
@@ -209,7 +222,7 @@ fun Chip(teks: String, terpilih: Boolean, warna: Color = Warna.Lime, ikon: Image
             // Lingkaran angka (badge) biar jelas itu jumlah, bukan bagian nama.
             val bg = if (terpilih) Warna.Tinta else g.aksen(warna)
             Box(
-                Modifier.padding(start = 8.dp).defaultMinSize(minWidth = 22.dp, minHeight = 22.dp).clip(CircleShape).background(bg)
+                Modifier.padding(start = 8.dp).defaultMinSize(minWidth = 22.dp, minHeight = 22.dp).clip(RoundedCornerShape(5.dp)).background(bg)
                     .padding(horizontal = 6.dp),
                 contentAlignment = Alignment.Center,
             ) {
@@ -219,15 +232,29 @@ fun Chip(teks: String, terpilih: Boolean, warna: Color = Warna.Lime, ikon: Image
     }
 }
 
-/** Label kecil berbentuk pil (dulu stiker miring). */
+/**
+ * Tombol ikon persegi 48dp (area sentuh minimum), satu komponen untuk Kembali, Pengaturan, dll.
+ * `label` dibacakan pembaca layar dan ikut diterjemahkan.
+ */
+@Composable
+fun TombolIkon(ikon: ImageVector, label: String, modifier: Modifier = Modifier, warna: Color? = null, onClick: () -> Unit) {
+    val g = LocalGaya.current
+    Box(
+        modifier.bisaDitekan(onClick = onClick).size(Ukuran.tombol).clip(BentukKecil).background(g.kartu)
+            .tepiSiber(g.garis, g.neon(Warna.Lime), BentukKecil.potong, BentukKecil.bulat),
+        contentAlignment = Alignment.Center,
+    ) { Icon(ikon, id.rawatin.app.domain.Bahasa.tr(label), tint = warna ?: g.teks, modifier = Modifier.size(22.dp)) }
+}
+
+/** Label kecil bersudut potong. */
 @Composable
 fun Stiker(teks: String, warna: Color, modifier: Modifier = Modifier, @Suppress("UNUSED_PARAMETER") miring: Float = 0f) {
     Box(
         modifier
-            .clip(CircleShape)
+            .clip(BentukMini)
             .background(warna)
             .padding(horizontal = 10.dp, vertical = 4.dp)
-    ) { Text(teks, fontSize = 11.sp, fontWeight = FontWeight.Bold, color = teksDi(warna), maxLines = 1) }
+    ) { Text(teks, fontSize = 12.sp, fontWeight = FontWeight.Bold, color = teksDi(warna), maxLines = 1) }
 }
 
 /** Ikon garis berwarna di kotak transparan sewarna. */
@@ -235,7 +262,7 @@ fun Stiker(teks: String, warna: Color, modifier: Modifier = Modifier, @Suppress(
 fun KotakIkon(ikon: ImageVector, warna: Color, ukuran: Dp = Ukuran.ikonSedang) {
     val g = LocalGaya.current
     Box(
-        Modifier.size(ukuran).clip(RoundedCornerShape(ukuran * 0.3f)).background(warna.copy(alpha = if (g.gelap) 0.14f else 0.18f)),
+        Modifier.size(ukuran).clip(RoundedCornerShape(ukuran * 0.3f)).background(warna.copy(alpha = if (g.gelap) 0.14f else if (warna == Warna.Lime) 0.75f else 0.22f)),
         contentAlignment = Alignment.Center,
     ) { Icon(ikon, null, tint = g.aksen(warna), modifier = Modifier.size(ukuran * 0.52f)) }
 }
@@ -245,7 +272,7 @@ fun Judul(teks: String, modifier: Modifier = Modifier, sub: String? = null) {
     val g = LocalGaya.current
     Column(modifier) {
         Text(teks, style = MaterialTheme.typography.headlineMedium, color = g.teks)
-        Box(Modifier.padding(top = 4.dp, bottom = 4.dp).size(120.dp, 10.dp).garisJudul(g.aksen(Warna.Lime), g.aksen(Warna.Lime).copy(alpha = 0.5f)))
+        Box(Modifier.padding(top = 4.dp, bottom = 4.dp).size(120.dp, 10.dp).garisJudul(g.neon(Warna.Lime), g.neon(Warna.Lime).copy(alpha = 0.5f)))
         if (sub != null) Text(sub, style = MaterialTheme.typography.bodyMedium, color = g.teksLembut)
     }
 }
@@ -254,10 +281,10 @@ fun Judul(teks: String, modifier: Modifier = Modifier, sub: String? = null) {
 fun SubJudul(teks: String, modifier: Modifier = Modifier, aksi: String? = null, onAksi: () -> Unit = {}) {
     val g = LocalGaya.current
     Row(modifier.fillMaxWidth().padding(top = 20.dp, bottom = 10.dp), verticalAlignment = Alignment.CenterVertically) {
-        Box(Modifier.size(4.dp, 18.dp).background(g.aksen(Warna.Lime)))
+        Box(Modifier.size(4.dp, 18.dp).background(g.neon(Warna.Lime)))
         Spacer(Modifier.width(8.dp))
         Text(teks, style = MaterialTheme.typography.titleLarge, color = g.teks)
-        Box(Modifier.weight(1f).padding(start = 12.dp).height(12.dp).garisJudul(g.aksen(Warna.Lime), g.garis))
+        Box(Modifier.weight(1f).padding(start = 12.dp).height(12.dp).garisJudul(g.neon(Warna.Lime), g.garis))
         if (aksi != null) Text(
             aksi, style = MaterialTheme.typography.labelLarge, color = g.aksen(Warna.Lime),
             modifier = Modifier.clip(BentukKecil).clickable(onClick = onAksi).padding(6.dp),
@@ -268,7 +295,7 @@ fun SubJudul(teks: String, modifier: Modifier = Modifier, aksi: String? = null, 
 @Composable
 private fun warnaIsian() = LocalGaya.current.let { g ->
     OutlinedTextFieldDefaults.colors(
-        focusedBorderColor = g.aksen(Warna.Lime), unfocusedBorderColor = g.garis,
+        focusedBorderColor = g.neon(Warna.Lime), unfocusedBorderColor = g.garis,
         focusedLabelColor = g.aksen(Warna.Lime), unfocusedLabelColor = g.teksLembut, cursorColor = g.aksen(Warna.Lime),
         focusedContainerColor = g.kartu, unfocusedContainerColor = g.kartu,
         focusedTextColor = g.teks, unfocusedTextColor = g.teks,
@@ -306,6 +333,7 @@ fun Isian(
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun IsianTanggal(label: String, hari: Long?, onUbah: (Long?) -> Unit, modifier: Modifier = Modifier, bolehKosong: Boolean = true) {
+    val kontekAsal = LocalContext.current
     val g = LocalGaya.current
     var buka by remember { mutableStateOf(false) }
     Box(modifier.fillMaxWidth().padding(vertical = 6.dp)) {
@@ -323,6 +351,9 @@ fun IsianTanggal(label: String, hari: Long?, onUbah: (Long?) -> Unit, modifier: 
         Box(Modifier.matchParentSize().clip(BentukKecil).clickable { buka = true })
     }
     if (buka) {
+        // Kalender ikut bahasa aplikasi (bukan bahasa HP), supaya tidak campur.
+        val konf = remember(Bahasa.inggris) { Configuration(kontekAsal.resources.configuration).apply { setLocale(Fmt.lokal()) } }
+        CompositionLocalProvider(LocalConfiguration provides konf, LocalContext provides remember(konf) { kontekAsal.createConfigurationContext(konf) }) {
         val st = rememberDatePickerState(initialSelectedDateMillis = (hari ?: Fmt.hariIni()) * 86_400_000L)
         val warnaDialog = DatePickerDefaults.colors(containerColor = g.kartu)
         DatePickerDialog(
@@ -340,6 +371,7 @@ fun IsianTanggal(label: String, hari: Long?, onUbah: (Long?) -> Unit, modifier: 
                 }
             },
         ) { DatePicker(st, colors = warnaDialog) }
+        }
     }
 }
 
@@ -352,12 +384,23 @@ fun BarisInfo(label: String, nilai: String) {
     }
 }
 
+/**
+ * Tampilan saat data kosong. `tengah` = dipakai sebagai isi utama satu layar: bloknya dibuat setinggi
+ * sisa layar supaya ikon & teks jatuh di tengah, bukan menempel di atas.
+ */
 @Composable
-fun Kosong(ikon: ImageVector, judul: String, sub: String, modifier: Modifier = Modifier, aksi: String? = null, onAksi: () -> Unit = {}) {
+fun Kosong(
+    ikon: ImageVector, judul: String, sub: String, modifier: Modifier = Modifier,
+    aksi: String? = null, tengah: Boolean = false, onAksi: () -> Unit = {},
+) {
     val g = LocalGaya.current
-    Column(modifier.fillMaxWidth().padding(vertical = 20.dp, horizontal = 24.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+    val tinggiMin = if (tengah) LocalConfiguration.current.screenHeightDp.dp * 0.6f else 0.dp
+    Column(
+        modifier.fillMaxWidth().heightIn(min = tinggiMin).padding(vertical = 20.dp, horizontal = 24.dp),
+        verticalArrangement = Arrangement.Center, horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
         Box(
-            Modifier.size(Ukuran.ikonBesar * 1.9f).cincinHud(g.aksen(Warna.Lime).copy(alpha = 0.7f), g.aksen(Warna.Biru).copy(alpha = 0.55f)),
+            Modifier.size(Ukuran.ikonBesar * 1.9f).cincinHud(g.neon(Warna.Lime).copy(alpha = 0.8f), g.neon(Warna.Biru).copy(alpha = 0.7f)),
             contentAlignment = Alignment.Center,
         ) { KotakIkon(ikon, Warna.Lime, Ukuran.ikonBesar) }
         Spacer(Modifier.height(8.dp))
@@ -375,11 +418,11 @@ fun Kosong(ikon: ImageVector, judul: String, sub: String, modifier: Modifier = M
 fun Lencana(teks: String, warna: Color, ikon: ImageVector? = null) {
     val g = LocalGaya.current
     val netral = warna == Color.White || warna == Color.LightGray
-    val latar = if (netral) (if (warna == Color.White) Color.White.copy(alpha = 0.85f) else g.kartu2) else warna.copy(alpha = if (g.gelap) 0.16f else 0.2f)
+    val latar = if (netral) (if (warna == Color.White) Color.White.copy(alpha = 0.85f) else g.kartu2) else warna.copy(alpha = if (g.gelap) 0.16f else if (warna == Warna.Lime) 0.7f else 0.22f)
     val t = if (netral) (if (warna == Color.White) Warna.Tinta else g.teksLembut) else g.aksen(warna)
-    Row(Modifier.clip(CircleShape).background(latar).padding(horizontal = 10.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+    Row(Modifier.clip(BentukMini).background(latar).padding(horizontal = 10.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
         if (ikon != null) Icon(ikon, null, tint = t, modifier = Modifier.padding(end = 4.dp).size(13.dp))
-        Text(teks, fontSize = 11.sp, fontWeight = FontWeight.Bold, color = t, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        Text(teks, fontSize = 12.sp, fontWeight = FontWeight.Bold, color = t, maxLines = 1, overflow = TextOverflow.Ellipsis)
     }
 }
 

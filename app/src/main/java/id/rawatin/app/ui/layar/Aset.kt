@@ -1,6 +1,8 @@
 package id.rawatin.app.ui.layar
 
 import androidx.compose.foundation.shape.RoundedCornerShape
+import id.rawatin.app.ui.BentukMini
+import id.rawatin.app.ui.TombolIkon
 import id.rawatin.app.ui.TerakhirRutin
 import id.rawatin.app.ui.Ukuran
 import id.rawatin.app.ui.Aksi
@@ -101,7 +103,6 @@ import id.rawatin.app.ui.KartuRutin
 import id.rawatin.app.ui.LembarCekBulanan
 import id.rawatin.app.ui.statusRutin
 import id.rawatin.app.domain.Rutin
-import id.rawatin.app.ui.LembarLaporRusak
 import id.rawatin.app.ui.LembarLepas
 import id.rawatin.app.ui.LembarRusakDetail
 import id.rawatin.app.ui.LembarStatus
@@ -139,10 +140,7 @@ fun labelStatus(s: String) = when (s) {
 fun Atas(nav: Navigator, judul: String, aksi: (@Composable () -> Unit)? = null) {
     val g = LocalGaya.current
     Row(Modifier.fillMaxWidth().statusBarsPadding().padding(horizontal = 16.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
-        Box(
-            Modifier.size(Ukuran.tombol).clip(CircleShape).background(g.kartu).clickable { nav.kembali() },
-            contentAlignment = Alignment.Center,
-        ) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, "Kembali", tint = g.teks, modifier = Modifier.size(22.dp)) }
+        TombolIkon(Icons.AutoMirrored.Rounded.ArrowBack, "Kembali") { nav.kembali() }
         Spacer(Modifier.width(12.dp))
         Text(judul, style = MaterialTheme.typography.titleLarge, color = g.teks, modifier = Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis)
         aksi?.invoke()
@@ -189,9 +187,9 @@ fun LayarDaftarAset(app: RawatinApp, nav: Navigator) {
             }
         }
         if (aset.isEmpty()) item(span = { GridItemSpan(2) }) {
-            Kosong(Icons.Rounded.Inventory2, "Masih kosong nih", "Mulai dari barang yang paling sering bikin pusing: motor, AC, atau laptop.", aksi = "Tambah barang") { nav.ke(Layar.AsetBaru()) }
+            Kosong(Icons.Rounded.Inventory2, "Masih kosong nih", "Mulai dari barang yang paling sering bikin pusing: motor, AC, atau laptop.", aksi = "Tambah barang", tengah = true) { nav.ke(Layar.AsetBaru()) }
         } else if (tampil.isEmpty()) item(span = { GridItemSpan(2) }) {
-            Kosong(Icons.Rounded.SearchOff, "Nggak ketemu", "Coba kata kunci lain.")
+            Kosong(Icons.Rounded.SearchOff, "Nggak ketemu", "Coba kata kunci lain.", tengah = true)
         }
         items(tampil, key = { it.id }) { a ->
             val k = Kategoris.cari(a.categoryKey)
@@ -531,7 +529,7 @@ fun LayarAsetDetail(app: RawatinApp, nav: Navigator, id: String) {
                         }
                         Spacer(Modifier.height(12.dp))
                         Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                            Box(Modifier.clip(CircleShape).clickable(enabled = !dilepas) { lembar = "status" }) { Lencana(labelStatus(aset.status), Warna.Lime, ikon = Icons.Rounded.ExpandMore) }
+                            Box(Modifier.clip(BentukMini).clickable(enabled = !dilepas) { lembar = "status" }) { Lencana(labelStatus(aset.status), Warna.Lime, ikon = Icons.Rounded.ExpandMore) }
                             Lencana(Fmt.rupiah(totalBiaya), Warna.Mint, ikon = Icons.Rounded.Payments)
                             if (kmKini != null) Lencana("${Fmt.angka(kmKini)} km", Warna.Biru, ikon = Icons.Rounded.Speed)
                         }
@@ -547,7 +545,7 @@ fun LayarAsetDetail(app: RawatinApp, nav: Navigator, id: String) {
                     BarisAksi(listOfNotNull(
                         Aksi(Icons.Rounded.Build, "Catat", Warna.Lime) { lembar = "catat" },
                         if (k.pakaiKm) Aksi(Icons.Rounded.Speed, "Km", Warna.Biru) { lembar = "km" } else null,
-                        Aksi(Icons.Rounded.ReportProblem, "Rusak", Warna.Oranye) { lembar = "rusak" },
+                        Aksi(Icons.Rounded.ReportProblem, "Rusak", Warna.Oranye) { nav.ke(Layar.LaporRusak(aset.id)) },
                         Aksi(Icons.Rounded.Description, "Dokumen", Warna.Kuning) { lembar = "dok" },
                     ))
                 }
@@ -699,7 +697,7 @@ fun LayarAsetDetail(app: RawatinApp, nav: Navigator, id: String) {
             "Rusak" -> {
                 item {
                     Column(Modifier.padding(horizontal = 16.dp)) {
-                        if (!dilepas) TombolGaris("Lapor kerusakan", Modifier.fillMaxWidth(), Icons.Rounded.Add) { lembar = "rusak" }
+                        if (!dilepas) TombolGaris("Lapor kerusakan", Modifier.fillMaxWidth(), Icons.Rounded.Add) { nav.ke(Layar.LaporRusak(aset.id)) }
                         if (rusak.isEmpty()) Kosong(Icons.Rounded.Verified, "Belum pernah rusak", "Semoga awet terus ya!")
                     }
                 }
@@ -713,7 +711,6 @@ fun LayarAsetDetail(app: RawatinApp, nav: Navigator, id: String) {
         "catat" -> LembarCatat(app, aset) { lembar = null }
         "km" -> LembarKm(app, aset, kmKini) { lembar = null }
         "cek" -> LembarCekBulanan(app, aset, kmKini) { lembar = null }
-        "rusak" -> LembarLaporRusak(app, aset, emptyList()) { lembar = null }
         "dok" -> LembarDokumen(app, aset) { lembar = null }
         "jadwal" -> LembarJadwal(app, aset) { lembar = null }
         "status" -> LembarStatus(app, aset, onTutup = { lembar = null }, onLepas = { lembar = "lepas" })

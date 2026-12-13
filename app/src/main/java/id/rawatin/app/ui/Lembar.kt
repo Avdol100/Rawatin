@@ -1,5 +1,16 @@
 package id.rawatin.app.ui
 
+import androidx.compose.runtime.collectAsState
+import androidx.compose.foundation.layout.fillMaxSize
+import id.rawatin.app.domain.bacaExtra
+import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
+import androidx.compose.material.icons.rounded.SwapHoriz
+import androidx.compose.material3.Icon
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.*
 
@@ -284,35 +295,115 @@ fun LembarKm(app: RawatinApp, aset: Asset, terakhir: Long?, onTutup: () -> Unit)
 // Kerusakan
 // ---------------------------------------------------------------------------
 
+/**
+ * Pemilih barang untuk lembar isian. Dibuat supaya tetap jelas saat barangnya banyak:
+ * - sudah dipilih: tampil SATU kartu ringkas + tombol "Ganti" (daftar disembunyikan, form jadi pendek);
+ * - belum dipilih: kotak cari (kalau barang > 6), saringan kategori (kalau kategori > 1), lalu daftar
+ *   baris berisi ikon, nama, dan nomor polisi/merek, dalam kotak yang bisa digulir sendiri.
+ */
 @Composable
-fun LembarLaporRusak(app: RawatinApp, asetAwal: Asset?, semuaAset: List<Asset>, onTutup: () -> Unit) {
+fun PilihBarang(judul: String, semua: List<Asset>, terpilih: Asset?, batasTinggi: Boolean = true, onPilih: (Asset?) -> Unit) {
+    val g = LocalGaya.current
+    Text(judul, style = MaterialTheme.typography.titleMedium, color = g.teks)
+    Spacer(Modifier.height(8.dp))
+    if (terpilih != null) {
+        BarisBarang(terpilih, dipilih = true, aksi = "Ganti") { onPilih(null) }
+        Spacer(Modifier.height(6.dp))
+        return
+    }
+    var cari by remember { mutableStateOf("") }
+    var kat by remember { mutableStateOf<String?>(null) }
+    val kategoriAda = remember(semua) { semua.map { it.categoryKey }.distinct() }
+    val tampil = remember(semua, cari, kat) { saringBarang(semua, cari, kat) }
+    if (semua.size > 6) Isian("Cari barang…", cari, { cari = it })
+    if (kategoriAda.size > 1) Row(Modifier.horizontalScroll(rememberScrollState()).padding(vertical = 6.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        Chip("Semua", kat == null, Warna.Lime, jumlah = semua.size) { kat = null }
+        kategoriAda.forEach { k ->
+            Chip(Kategoris.cari(k).nama, kat == k, Warna.Lime, ikon = ikonKategori(k), jumlah = semua.count { it.categoryKey == k }) { kat = if (kat == k) null else k }
+        }
+    }
+    if (tampil.isEmpty()) Text(if (semua.isEmpty()) "Belum ada barang terdaftar." else "Nggak ketemu. Coba kata kunci lain.", color = g.teksLembut, modifier = Modifier.padding(vertical = 12.dp))
+    // Tinggi dibatasi (sekitar 4 baris) supaya isian di bawahnya tetap kelihatan; daftarnya digulir sendiri.
+    if (batasTinggi) Column(Modifier.heightIn(max = 264.dp).verticalScroll(rememberScrollState())) {
+        tampil.forEach { a -> BarisBarang(a, dipilih = false, aksi = null) { onPilih(a) } }
+    } else tampil.forEach { a -> BarisBarang(a, dipilih = false, aksi = null) { onPilih(a) } }
+    if (batasTinggi && tampil.size > 4) Text("${tampil.size} barang • geser untuk lihat semua", style = MaterialTheme.typography.labelMedium, color = g.teksLembut, modifier = Modifier.padding(top = 4.dp))
+    Spacer(Modifier.height(6.dp))
+}
+
+/** Saring barang menurut kategori dan kata kunci (nama, merek, nomor polisi), urut abjad. */
+fun saringBarang(semua: List<Asset>, cari: String, kat: String?): List<Asset> {
+    val q = cari.trim().lowercase()
+    return semua.filter { a ->
+        (kat == null || a.categoryKey == kat) &&
+            (q.isEmpty() || a.name.lowercase().contains(q) || a.brand.lowercase().contains(q) || keteranganBarang(a).lowercase().contains(q))
+    }.sortedBy { it.name.lowercase() }
+}
+
+/** Keterangan pembeda barang: nomor polisi kalau ada, kalau tidak merek/model, lalu kategori. */
+private fun keteranganBarang(a: Asset): String =
+    listOf(bacaExtra(a.extraJson)[Kategoris.KUNCI_NOPOL] ?: listOf(a.brand, a.model).filter { it.isNotBlank() }.joinToString(" "), Kategoris.cari(a.categoryKey).nama)
+        .filter { it.isNotBlank() }.joinToString(" • ")
+
+@Composable
+private fun BarisBarang(a: Asset, dipilih: Boolean, aksi: String?, onClick: () -> Unit) {
+    val g = LocalGaya.current
+    KartuBrutal(Modifier.padding(vertical = 4.dp), warna = if (dipilih) g.kartu2 else null, padding = PaddingValues(horizontal = 12.dp, vertical = 10.dp), onClick = onClick) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            KotakIkon(ikonKategori(a.categoryKey), warnaKategoriIkon(a.categoryKey), Ukuran.ikonSedang)
+            Spacer(Modifier.width(12.dp))
+            Column(Modifier.weight(1f)) {
+                Text(a.name, style = MaterialTheme.typography.titleMedium, color = g.teks, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(keteranganBarang(a), style = MaterialTheme.typography.labelMedium, color = g.teksLembut, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            }
+            if (aksi != null) Lencana(aksi, Warna.Lime, Icons.Rounded.SwapHoriz)
+            else Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, null, tint = g.teksLembut, modifier = Modifier.size(22.dp))
+        }
+    }
+}
+
+/**
+ * Halaman lapor kerusakan (halaman penuh, bukan lembar dari bawah): ruangnya lega untuk memilih
+ * barang, mengetik gejala, dan tombol "Laporkan" selalu terlihat di bawah.
+ */
+@Composable
+fun LayarLaporRusak(app: RawatinApp, nav: Navigator, asetId: String?) {
     val scope = rememberCoroutineScope()
-    var aset by remember { mutableStateOf(asetAwal) }
+    val g = LocalGaya.current
+    val semuaAset by app.db.assets().watchActive().collectAsState(initial = emptyList())
+    var aset by remember { mutableStateOf<Asset?>(null) }
+    LaunchedEffect(asetId) { if (asetId != null) aset = app.db.assets().get(asetId) }
     var gejala by remember { mutableStateOf("") }
     var urgensi by remember { mutableStateOf("Sedang") }
     var foto by remember { mutableStateOf<String?>(null) }
-    val g = LocalGaya.current
-    Lembar("Ada yang rusak?", onTutup) {
-        if (asetAwal == null) {
-            Text("Barang yang mana?", style = MaterialTheme.typography.titleMedium, color = g.teks)
-            FlowRow3 {
-                semuaAset.forEach { a -> Chip(a.name, aset?.id == a.id, Warna.Biru, ikon = ikonKategori(a.categoryKey)) { aset = a } }
+    Column(Modifier.fillMaxSize().imePadding()) {
+        id.rawatin.app.ui.layar.Atas(nav, "Lapor kerusakan")
+        Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = 16.dp)) {
+            if (asetId == null) PilihBarang("Barang yang mana?", semuaAset, aset, batasTinggi = false) { aset = it }
+            else aset?.let { BarisBarang(it, dipilih = true, aksi = null) {} }
+            // Isian berikutnya baru muncul setelah barangnya jelas, supaya satu langkah satu fokus.
+            if (aset != null) {
+                Spacer(Modifier.height(8.dp))
+                Isian("Gejalanya gimana?", gejala, { gejala = it }, baris = 3, petunjuk = "AC netes air, rem bunyi, …")
+                Spacer(Modifier.height(8.dp))
+                Text("Seberapa urgent?", style = MaterialTheme.typography.titleMedium, color = g.teks)
+                FlowRow3 {
+                    listOf("Rendah" to Warna.Mint, "Sedang" to Warna.Kuning, "Tinggi" to Warna.Oranye, "Darurat" to Warna.Merah).forEach { (u, w) ->
+                        Chip(u, urgensi == u, w) { urgensi = u }
+                    }
+                }
+                PilihFoto(foto, { foto = it }, "Foto kerusakan")
             }
+            Spacer(Modifier.height(16.dp))
         }
-        Isian("Gejalanya gimana?", gejala, { gejala = it }, baris = 3, petunjuk = "AC netes air, rem bunyi, …")
-        Text("Seberapa urgent?", style = MaterialTheme.typography.titleMedium, color = g.teks)
-        FlowRow3 {
-            listOf("Rendah" to Warna.Mint, "Sedang" to Warna.Kuning, "Tinggi" to Warna.Oranye, "Darurat" to Warna.Merah).forEach { (u, w) ->
-                Chip(u, urgensi == u, w) { urgensi = u }
-            }
-        }
-        PilihFoto(foto, { foto = it }, "Foto kerusakan")
-        Spacer(Modifier.height(6.dp))
-        TombolBrutal("Laporkan", warna = Warna.Oranye, aktif = aset != null && gejala.isNotBlank()) {
-            val a = aset ?: return@TombolBrutal
-            scope.launch {
-                app.repo.laporRusak(DamageReport(householdId = a.householdId, assetId = a.id, symptom = gejala.trim(), urgency = urgensi, reportedDay = Fmt.hariIni(), photoPath = foto))
-                onTutup()
+        // Tombol utama menempel di bawah, selalu terjangkau jempol.
+        Column(Modifier.padding(horizontal = 16.dp).padding(top = 8.dp, bottom = 12.dp).navigationBarsPadding()) {
+            TombolBrutal("Laporkan", warna = Warna.Oranye, aktif = aset != null && gejala.isNotBlank()) {
+                val a = aset ?: return@TombolBrutal
+                scope.launch {
+                    app.repo.laporRusak(DamageReport(householdId = a.householdId, assetId = a.id, symptom = gejala.trim(), urgency = urgensi, reportedDay = Fmt.hariIni(), photoPath = foto))
+                    nav.kembali()
+                }
             }
         }
     }

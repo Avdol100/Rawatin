@@ -34,11 +34,12 @@ object Notif {
     const val KANAL = "pengingat"
     private const val ID_HARIAN = 7
 
+    /** Dipanggil saat aplikasi mulai DAN saat bahasa diganti, supaya nama kanal di pengaturan HP ikut bahasa aplikasi. */
     fun siapkanKanal(context: Context) {
         val nm = context.getSystemService(NotificationManager::class.java)
         nm.createNotificationChannel(
-            NotificationChannel(KANAL, "Pengingat perawatan", NotificationManager.IMPORTANCE_DEFAULT).apply {
-                description = "Servis, pajak, garansi, dan tugas perawatan yang jatuh tempo"
+            NotificationChannel(KANAL, Bahasa.tr("Pengingat perawatan"), NotificationManager.IMPORTANCE_DEFAULT).apply {
+                description = Bahasa.tr("Servis, pajak, garansi, dan tugas perawatan yang jatuh tempo")
             }
         )
     }
@@ -58,7 +59,7 @@ object Notif {
             .setContentTitle(Bahasa.tr(judul))
             .setContentText(Bahasa.tr(isi.lineSequence().firstOrNull().orEmpty()))
             .setStyle(NotificationCompat.BigTextStyle().bigText(isi.lines().joinToString("\n") { Bahasa.tr(it) }))
-            .setColor(0xFF8B5CF6.toInt())
+            .setColor(0xFFC6FF3D.toInt())
             .setContentIntent(buka)
             .setAutoCancel(true)
             .build()

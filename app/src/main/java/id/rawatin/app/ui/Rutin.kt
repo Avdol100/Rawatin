@@ -1,5 +1,6 @@
 package id.rawatin.app.ui
 
+import id.rawatin.app.ui.tepiSiber
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -100,7 +101,8 @@ private fun TombolRutin(ikon: ImageVector, judul: String, sub: String, telat: Bo
     val g = LocalGaya.current
     val w = if (telat) Warna.Merah else Warna.Lime
     Column(
-        modifier.clip(BentukKecil).background(if (telat) g.aksen(w).copy(alpha = 0.16f) else g.kartu2)
+        modifier.clip(BentukKecil).background(if (telat) g.aksen(w).copy(alpha = 0.16f) else g.tombol2)
+            .tepiSiber(if (telat) g.neon(w) else g.tepiTombol, Color.Transparent, BentukKecil.potong, BentukKecil.bulat)
             .clickable(onClick = onClick).padding(12.dp),
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {

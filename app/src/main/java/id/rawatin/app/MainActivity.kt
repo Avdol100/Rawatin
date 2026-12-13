@@ -118,7 +118,7 @@ private fun Utama(app: RawatinApp, onTema: (String) -> Unit, onKeluar: () -> Uni
     BackHandler(enabled = nav.tumpukan.size > 1 || nav.kini != Layar.Beranda) { nav.kembali() }
 
     // Latar futuristik: kisi halus + pendar neon dari pojok atas.
-    Column(Modifier.fillMaxSize().background(g.latar).kisiSiber(g.garis.copy(alpha = if (g.gelap) 0.28f else 0.5f), pendar = Warna.Lime.copy(alpha = if (g.gelap) 0.10f else 0.16f))) {
+    Column(Modifier.fillMaxSize().background(g.latar).kisiSiber(g.garis.copy(alpha = if (g.gelap) 0.28f else 0.32f), pendar = if (g.gelap) Warna.Lime.copy(alpha = 0.10f) else Color.White.copy(alpha = 0.9f))) {
         Box(Modifier.weight(1f)) {
             AnimatedContent(nav.kini, transitionSpec = { fadeIn() togetherWith fadeOut() }, label = "layar") { l ->
                 when (l) {
@@ -130,6 +130,7 @@ private fun Utama(app: RawatinApp, onTema: (String) -> Unit, onKeluar: () -> Uni
                     is Layar.AsetUbah -> LayarAsetForm(app, nav, l.id, null)
                     is Layar.AsetDetail -> LayarAsetDetail(app, nav, l.id)
                     Layar.Rusak -> LayarRusak(app, nav)
+                    is Layar.LaporRusak -> id.rawatin.app.ui.LayarLaporRusak(app, nav, l.asetId)
                     Layar.Dokumen -> LayarDokumen(app, nav)
                     Layar.Laporan -> LayarLaporan(app, nav)
                     Layar.Arsip -> LayarArsip(app, nav)
@@ -159,7 +160,7 @@ private fun BilahBawah(nav: Navigator) {
             .padding(horizontal = 14.dp, vertical = 10.dp)
             .clip(Bentuk)
             .background(if (g.gelap) Warna.MalamKartu else Color.White)
-            .tepiSiber(g.garis, g.aksen(Warna.Lime).copy(alpha = 0.85f), Bentuk.potong, Bentuk.bulat)
+            .tepiSiber(g.garis, Color.Transparent, Bentuk.potong, Bentuk.bulat)
             .padding(6.dp),
         horizontalArrangement = Arrangement.SpaceBetween,
     ) {
@@ -169,14 +170,14 @@ private fun BilahBawah(nav: Navigator) {
                 Modifier
                     .weight(1f)
                     .clip(BentukKecil)
-                    .background(if (aktif) Warna.Lime.copy(alpha = if (g.gelap) 0.14f else 0.3f) else Color.Transparent)
-                    .then(if (aktif) Modifier.tepiSiber(Color.Transparent, g.aksen(Warna.Lime), BentukKecil.potong, BentukKecil.bulat) else Modifier)
+                    .background(if (aktif) Warna.Lime.copy(alpha = if (g.gelap) 0.14f else 1f) else Color.Transparent)
+                    .then(if (aktif) Modifier.tepiSiber(Color.Transparent, g.neon(Warna.Lime), BentukKecil.potong, BentukKecil.bulat) else Modifier)
                     .clickable { nav.tab(l) }
                     .padding(vertical = 8.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
                 val w = if (aktif) g.aksen(Warna.Lime) else g.teksLembut
-                androidx.compose.material3.Icon(ikon, label, tint = w, modifier = Modifier.size(24.dp))
+                androidx.compose.material3.Icon(ikon, null, tint = w, modifier = Modifier.size(24.dp))
                 Text(label, style = MaterialTheme.typography.labelMedium, color = w)
             }
         }

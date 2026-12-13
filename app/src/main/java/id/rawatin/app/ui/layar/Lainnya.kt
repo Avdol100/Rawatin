@@ -65,7 +65,6 @@ import id.rawatin.app.ui.Isian
 import id.rawatin.app.ui.KartuBrutal
 import id.rawatin.app.ui.Kosong
 import id.rawatin.app.ui.Layar
-import id.rawatin.app.ui.LembarLaporRusak
 import id.rawatin.app.ui.LembarRusakDetail
 import id.rawatin.app.ui.Navigator
 import id.rawatin.app.ui.Stiker
@@ -97,7 +96,7 @@ fun LayarLainnya(app: RawatinApp, nav: Navigator) {
         item {
             Box(Modifier.fillMaxWidth()) {
                 Text("Lainnya", style = MaterialTheme.typography.displaySmall, color = g.teks)
-                Stiker("free forever", Warna.Lime, Modifier.align(Alignment.CenterEnd))
+                Stiker("gratis selamanya", Warna.Lime, Modifier.align(Alignment.CenterEnd))
             }
             Spacer(Modifier.height(12.dp))
         }
@@ -146,18 +145,17 @@ fun LayarRusak(app: RawatinApp, nav: Navigator) {
         Atas(nav, "Kerusakan")
         LazyColumn(contentPadding = PaddingValues(horizontal = 16.dp)) {
             item {
-                TombolGaris("Lapor kerusakan", Modifier.fillMaxWidth(), Icons.Rounded.Add) { lapor = true }
+                TombolGaris("Lapor kerusakan", Modifier.fillMaxWidth(), Icons.Rounded.Add) { nav.ke(Layar.LaporRusak()) }
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(vertical = 10.dp)) {
                     Chip("Terbuka", filter == "Terbuka", Warna.Oranye) { filter = "Terbuka" }
                     Chip("Selesai", filter == "Selesai", Warna.Lime) { filter = "Selesai" }
                 }
             }
-            if (tampil.isEmpty()) item { Kosong(if (filter == "Terbuka") Icons.Rounded.Verified else Icons.Rounded.Inbox, if (filter == "Terbuka") "Nggak ada yang rusak" else "Belum ada", "Mantap, semua barang sehat.") }
+            if (tampil.isEmpty()) item { Kosong(if (filter == "Terbuka") Icons.Rounded.Verified else Icons.Rounded.Inbox, if (filter == "Terbuka") "Nggak ada yang rusak" else "Belum ada", "Mantap, semua barang sehat.", tengah = true) }
             items(tampil, key = { it.id }) { d -> ItemRusak(d, peta[d.assetId]?.name) { dibuka = d } }
             item { Spacer(Modifier.height(14.dp)) }
         }
     }
-    if (lapor) LembarLaporRusak(app, null, aset) { lapor = false }
     dibuka?.let { LembarRusakDetail(app, it, peta[it.assetId]) { dibuka = null } }
 }
 
@@ -174,7 +172,7 @@ fun LayarDokumen(app: RawatinApp, nav: Navigator) {
         Atas(nav, "Dokumen")
         LazyColumn(contentPadding = PaddingValues(horizontal = 16.dp)) {
             item { Text("Diurutkan dari yang paling dekat habis. Tambah dokumen dari halaman barangnya.", color = g.teksLembut, style = MaterialTheme.typography.bodyMedium) }
-            if (tampil.isEmpty()) item { Kosong(Icons.Rounded.Description, "Belum ada dokumen", "Buka salah satu barang, pilih tab Dokumen, lalu tambah.") }
+            if (tampil.isEmpty()) item { Kosong(Icons.Rounded.Description, "Belum ada dokumen", "Buka salah satu barang, pilih tab Dokumen, lalu tambah.", tengah = true) }
             val habis = tampil.filter { it.validUntilDay < today }
             val segera = tampil.filter { it.validUntilDay - today in 0..30 }
             val nanti = tampil.filter { it.validUntilDay - today > 30 }
@@ -202,7 +200,7 @@ fun LayarArsip(app: RawatinApp, nav: Navigator) {
         Atas(nav, "Arsip")
         LazyColumn(contentPadding = PaddingValues(horizontal = 16.dp)) {
             item { Text("Barang yang udah dilepas. Riwayatnya tetap aman di sini.", color = g.teksLembut) }
-            if (arsip.isEmpty()) item { Kosong(Icons.Rounded.Archive, "Arsip kosong", "Barang yang dijual, dibuang, atau hilang bakal pindah ke sini.") }
+            if (arsip.isEmpty()) item { Kosong(Icons.Rounded.Archive, "Arsip kosong", "Barang yang dijual, dibuang, atau hilang bakal pindah ke sini.", tengah = true) }
             items(arsip, key = { it.id }) { a ->
                 KartuBrutal(Modifier.padding(vertical = 5.dp), bayangan = 3.dp, onClick = { nav.ke(Layar.AsetDetail(a.id)) }) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
@@ -246,7 +244,7 @@ fun LayarLaporan(app: RawatinApp, nav: Navigator) {
         Column(Modifier.verticalScroll(rememberScrollState()).padding(horizontal = 16.dp)) {
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) { tahunAda.take(4).forEach { t -> Chip("$t", tahun == t, Warna.Mint) { tahun = t } } }
             Spacer(Modifier.height(12.dp))
-            KartuBrutal(warna = Warna.Mint, bayangan = 6.dp) {
+            KartuBrutal(warna = Warna.Mint, bayangan = 6.dp, hias = true) {
                 Text("Total $tahun", style = MaterialTheme.typography.titleMedium, color = Warna.Tinta)
                 Text(Fmt.rupiah(total), style = MaterialTheme.typography.displaySmall, color = Warna.Tinta)
                 Text("${lap.jumlah} kali perawatan • rata-rata ${Fmt.rupiah(total / 12)}/bulan", color = Warna.Tinta)
@@ -357,6 +355,7 @@ fun LayarPengaturan(app: RawatinApp, nav: Navigator, onTema: (String) -> Unit, o
                 listOf(Bahasa.ID to "Indonesia", Bahasa.EN to "English").forEach { (k, t) ->
                     Chip(t, (if (Bahasa.inggris) Bahasa.EN else Bahasa.ID) == k, Warna.Lime) {
                         Bahasa.setel(k); app.prefs.edit().putString("bahasa", k).apply()
+                        id.rawatin.app.notif.Notif.siapkanKanal(app)
                     }
                 }
             }

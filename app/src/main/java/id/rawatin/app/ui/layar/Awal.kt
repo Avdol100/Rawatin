@@ -96,7 +96,7 @@ fun LayarPanduan(onSelesai: () -> Unit) {
             slides.indices.forEach { n ->
                 Box(
                     Modifier.height(10.dp).width(if (n == i) 34.dp else 10.dp).clip(CircleShape)
-                        .background(if (n == i) g.aksen(Warna.Lime) else g.garis)
+                        .background(if (n == i) g.neon(Warna.Lime) else g.garis)
                 )
             }
         }

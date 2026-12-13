@@ -1,9 +1,11 @@
 package id.rawatin.app.ui.layar
 
+import id.rawatin.app.ui.TombolIkon
 import id.rawatin.app.ui.hitungRingkasan
 import id.rawatin.app.ui.Ukuran
 import id.rawatin.app.ui.Aksi
 import id.rawatin.app.ui.BarisAksi
+import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.*
 
@@ -64,7 +66,6 @@ import id.rawatin.app.ui.KartuRutin
 import id.rawatin.app.ui.LembarCekBulanan
 import id.rawatin.app.ui.statusRutin
 import id.rawatin.app.domain.Rutin
-import id.rawatin.app.ui.LembarLaporRusak
 import id.rawatin.app.ui.LembarTugas
 import id.rawatin.app.ui.Lencana
 import id.rawatin.app.ui.Navigator
@@ -111,11 +112,7 @@ fun LayarBeranda(app: RawatinApp, nav: Navigator) {
                     Text("${sapaan()}, ${rumah?.ownerName ?: ""}", style = MaterialTheme.typography.headlineMedium, color = g.teks)
                     Text(Fmt.tanggal(today) + " • " + (rumah?.name ?: ""), style = MaterialTheme.typography.bodyMedium, color = g.teksLembut)
                 }
-                Box(
-                    Modifier.size(Ukuran.tombol).clip(CircleShape).background(g.kartu)
-                        .clickable { nav.ke(Layar.Pengaturan) },
-                    contentAlignment = Alignment.Center,
-                ) { Icon(Icons.Rounded.Settings, "Pengaturan", tint = g.aksen(Warna.Lime), modifier = Modifier.size(22.dp)) }
+                TombolIkon(Icons.Rounded.Settings, "Pengaturan", warna = g.aksen(Warna.Lime)) { nav.ke(Layar.Pengaturan) }
             }
             Spacer(Modifier.height(18.dp))
             // Kartu besar status
@@ -135,10 +132,10 @@ fun LayarBeranda(app: RawatinApp, nav: Navigator) {
                 rutinTelat > 0 -> "Km tiap minggu, cek tiap bulan. Biar jadwal servisnya pas."
                 mingguIni > 0 -> "Santai, masih ada waktu. Cek di bawah ya."
                 dokSegera.isNotEmpty() -> "Siapin perpanjangannya dari sekarang."
-                else -> "Barang-barangmu lagi prima. Slay!"
+                else -> "Barang-barangmu lagi prima. Mantap!"
             }
             val tTinta = teksDi(warna)
-            KartuBrutal(Modifier, warna = warna, padding = PaddingValues(16.dp), onClick = {
+            KartuBrutal(warna = warna, padding = PaddingValues(16.dp), hias = true, onClick = {
                 when {
                     aset.isEmpty() -> nav.ke(Layar.AsetBaru())
                     telat == 0 && rusakBuka > 0 -> nav.ke(Layar.Rusak)
@@ -152,9 +149,11 @@ fun LayarBeranda(app: RawatinApp, nav: Navigator) {
                     Spacer(Modifier.width(8.dp))
                     Text(judul, style = MaterialTheme.typography.titleMedium, color = tTinta, modifier = Modifier.weight(1f))
                     if (aset.isNotEmpty()) Stiker("${aset.size} barang", Warna.Tinta)
+                    // tanda kartu ini bisa ditekan
+                    Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, null, tint = tTinta, modifier = Modifier.padding(start = 6.dp).size(22.dp))
                 }
                 Spacer(Modifier.height(14.dp))
-                Text(Fmt.rupiah(biayaBulan), fontSize = 34.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = (-1).sp, color = tTinta)
+                Text(Fmt.rupiah(biayaBulan), fontSize = 34.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = (-1).sp, color = tTinta, style = androidx.compose.ui.text.TextStyle(fontFeatureSettings = "tnum"))
                 Text("biaya perawatan bulan ini", style = MaterialTheme.typography.labelMedium, color = tTinta.copy(alpha = 0.7f))
                 Spacer(Modifier.height(10.dp))
                 Text(sub, style = MaterialTheme.typography.bodyMedium, color = tTinta)
@@ -168,7 +167,7 @@ fun LayarBeranda(app: RawatinApp, nav: Navigator) {
             SubJudul("Aksi cepat")
             BarisAksi(listOf(
                 Aksi(Icons.Rounded.Add, "Barang", Warna.Lime) { nav.ke(Layar.AsetBaru()) },
-                Aksi(Icons.Rounded.ReportProblem, "Rusak", Warna.Oranye) { lapor = true },
+                Aksi(Icons.Rounded.ReportProblem, "Rusak", Warna.Oranye) { nav.ke(Layar.LaporRusak()) },
                 Aksi(Icons.Rounded.Speed, "Km", Warna.Biru) { if (kendaraan.size == 1) kmUntuk = kendaraan.first() else pilihKm = true },
                 Aksi(Icons.Rounded.BarChart, "Laporan", Warna.Biru) { nav.ke(Layar.Laporan) },
             ))
@@ -216,7 +215,6 @@ fun LayarBeranda(app: RawatinApp, nav: Navigator) {
     }
 
     tugasDibuka?.let { LembarTugas(app, it) { tugasDibuka = null } }
-    if (lapor) LembarLaporRusak(app, null, aset) { lapor = false }
     kmUntuk?.let { k ->
         var terakhir by remember(k.id) { mutableStateOf<Long?>(null) }
         androidx.compose.runtime.LaunchedEffect(k.id) { terakhir = app.db.meters().forAsset(k.id).firstOrNull()?.value }
@@ -242,7 +240,7 @@ private fun Statistik(ikon: ImageVector, angka: String, label: String, warna: Co
         Row(verticalAlignment = Alignment.CenterVertically) {
             KotakIkon(ikon, warna, Ukuran.ikonKecil)
             Spacer(Modifier.weight(1f))
-            Text(angka, fontSize = 22.sp, fontWeight = FontWeight.ExtraBold, color = g.teks, maxLines = 1)
+            Text(angka, fontSize = 22.sp, fontWeight = FontWeight.ExtraBold, color = g.teks, maxLines = 1, style = androidx.compose.ui.text.TextStyle(fontFeatureSettings = "tnum"))
         }
         Spacer(Modifier.height(8.dp))
         Text(label, style = MaterialTheme.typography.labelMedium, color = g.teksLembut, lineHeight = 14.sp, minLines = 2)
@@ -312,7 +310,7 @@ fun LayarDaftarTugas(app: RawatinApp, nav: Navigator) {
                 }
             }
         }
-        if (semua.isEmpty()) item { Kosong(Icons.Rounded.Celebration, "Bersih total!", "Nggak ada tugas yang nunggu. Nikmatin hari ini") }
+        if (semua.isEmpty()) item { Kosong(Icons.Rounded.Celebration, "Bersih total!", "Nggak ada tugas yang nunggu. Nikmatin hari ini", tengah = true) }
         kelompok.forEach { (judul, daftar) ->
             if (daftar.isNotEmpty()) {
                 item(key = judul) { SubJudul("$judul  ${daftar.size}") }

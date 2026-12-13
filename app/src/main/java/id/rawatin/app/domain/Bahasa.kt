@@ -54,6 +54,9 @@ object Bahasa {
         if (t.isEmpty()) return s
         if (t != s) kamus[t]?.let { return s.replace(t, it) }
         if (t == t.uppercase()) kamusBesar[t]?.let { return s.replace(t, it) }
+        // teks yang disimpan dengan huruf kecil di depan, mis. "ban kurang angin" di catatan kerusakan
+        val kap = t.replaceFirstChar { it.uppercase() }
+        if (kap != t) kamus[kap]?.let { en -> return s.replace(t, en.replaceFirstChar { it.lowercase() }) }
         if (d > 4) return s
         for ((re, en) in pola) {
             val m = re.matchEntire(s) ?: continue
@@ -62,7 +65,7 @@ object Bahasa {
             return o
         }
         // gabungan, mis. "Mobil • Diesel • Matic AT" atau "10.000 km / 6 bulan"
-        for (sep in listOf("\n", "  ", " • ", " / ", ": ", ". ", ", ")) {
+        for (sep in listOf("\n", "  ", " • ", ": ", ", ", " / ", ". ")) {
             if (sep in s) return s.split(sep).joinToString(sep) { terjemah(it, d + 1) }
         }
         return s

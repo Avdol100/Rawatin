@@ -12,6 +12,8 @@ sealed interface Layar {
     data class AsetDetail(val id: String) : Layar
     data class AsetUbah(val id: String) : Layar
     data object Rusak : Layar
+    /** Halaman lapor kerusakan. asetId terisi = dibuka dari halaman barang itu (barang tidak perlu dipilih lagi). */
+    data class LaporRusak(val asetId: String? = null) : Layar
     data object Dokumen : Layar
     data object Laporan : Layar
     data object Arsip : Layar

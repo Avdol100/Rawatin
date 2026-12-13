@@ -91,4 +91,17 @@ class BersamaTest {
         assertNotEquals(0L, lap.total)
         assertTrue(lap.perAset.size <= 5)
     }
+
+    @Test fun saringBarangUntukPemilih() {
+        val semua = listOf(
+            Asset(id = "1", householdId = "h", name = "Vario Merah", categoryKey = "MOTOR", extraJson = """{"Nomor polisi":"B 1234 XYZ"}"""),
+            Asset(id = "2", householdId = "h", name = "avanza", categoryKey = "MOBIL", brand = "Toyota"),
+            Asset(id = "3", householdId = "h", name = "NMAX", categoryKey = "MOTOR"),
+        )
+        assertEquals(listOf("avanza", "NMAX", "Vario Merah"), id.rawatin.app.ui.saringBarang(semua, "", null).map { it.name })
+        assertEquals(listOf("NMAX", "Vario Merah"), id.rawatin.app.ui.saringBarang(semua, "", "MOTOR").map { it.name })
+        assertEquals(listOf("Vario Merah"), id.rawatin.app.ui.saringBarang(semua, " 1234 ", null).map { it.name })
+        assertEquals(listOf("avanza"), id.rawatin.app.ui.saringBarang(semua, "TOYOTA", null).map { it.name })
+        assertTrue(id.rawatin.app.ui.saringBarang(semua, "toyota", "MOTOR").isEmpty())
+    }
 }

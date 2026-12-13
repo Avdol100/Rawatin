@@ -602,7 +602,6 @@
 "Km tiap minggu, cek tiap bulan. Biar jadwal servisnya pas.": "Km every week, check every month. Keeps service dates accurate.",
 "Santai, masih ada waktu. Cek di bawah ya.": "Relax, there's still time. Check below.",
 "Siapin perpanjangannya dari sekarang.": "Start preparing the renewal now.",
-"Barang-barangmu lagi prima. Slay!": "Your items are in top shape. Nice!",
 "{0} barang": "{0} items",
 "biaya perawatan bulan ini": "maintenance cost this month",
 "dokumen\n≤30 hari": "documents\n≤30 days",
@@ -745,5 +744,18 @@
 "Bulanan": "Monthly",
 "Tiap {0}": "Every {0}",
 "Bahasa": "Language",
-"catatan": "entries"
+"catatan": "entries",
+"Barang-barangmu lagi prima. Mantap!": "Your items are in top shape. Nice!",
+"gratis selamanya": "free forever",
+"Dari cek bulanan": "From monthly check",
+"Sumatera Utara (timur)": "Sumatera Utara (east)",
+"Sumatera Utara (barat)": "Sumatera Utara (west)",
+"Sulawesi Selatan (Parepare dsk.)": "Sulawesi Selatan (Parepare area)",
+"Sulawesi Selatan (Bone dsk.)": "Sulawesi Selatan (Bone area)",
+"Ekspor Rawatin {0}\nBuka file .csv pakai Excel / Google Sheets.\nFoto ada di folder foto/ (kalau ikut diekspor).\n": "Rawatin export {0}\nOpen the .csv files with Excel / Google Sheets.\nPhotos are in the foto/ folder (if included).\n",
+"Cari barang…": "Search items…",
+"Ganti": "Change",
+"Belum ada barang terdaftar.": "No items registered yet.",
+"Nggak ketemu. Coba kata kunci lain.": "No match. Try another keyword.",
+"{0} barang • geser untuk lihat semua": "{0} items • scroll to see all"
 }

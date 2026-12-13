@@ -50,12 +50,40 @@ data class Gaya(
     val teksLembut: Color,
     val gelap: Boolean,
 ) {
-    /** Warna aksen untuk ikon/teks: neon di mode gelap, digelapkan di mode terang supaya terbaca. */
-    fun aksen(c: Color): Color = if (gelap) c else lerp(c, Color.Black, 0.45f)
+    /**
+     * Tombol sekunder (abu-abu). Di mode terang abu-abu menyatu dengan latar, jadi dipakai isian putih
+     * dengan garis tepi tinta yang tegas; di mode gelap isian abu gelap + garis tipis sudah cukup kontras.
+     */
+    val tombol2: Color get() = if (gelap) kartu2 else lerp(Color.White, Warna.Lime, 0.55f)
+    val tepiTombol: Color get() = if (gelap) garis else neon(Warna.Lime)
+    val tepiMati: Color get() = if (gelap) garis.copy(alpha = 0.6f) else teks.copy(alpha = 0.18f)
+    /** Tombol utama yang belum bisa ditekan: tetap berwarna (pucat), bukan abu-abu. */
+    fun mati(c: Color): Color = if (gelap) kartu2 else lerp(Color.White, c, 0.38f)
+
+    /**
+     * Warna untuk GARIS dan hiasan (sudut neon, garis judul, cincin). Bukan untuk teks.
+     * Mode terang butuh versi yang lebih pekat supaya tetap terlihat berwarna di atas putih.
+     */
+    fun neon(c: Color): Color = when {
+        gelap -> c
+        c == Warna.Lime -> Color(0xFF63C400)
+        else -> lerp(c, Color.Black, 0.18f)
+    }
+
+    /**
+     * Warna aksen untuk ikon/teks/garis. Mode gelap: neon apa adanya. Mode terang ("putih teknis"):
+     * lime di atas putih tidak terbaca dan jadi hijau kusam kalau digelapkan, jadi aksen utama memakai
+     * tinta hitam yang tegas (lime tetap dipakai sebagai ISIAN sorotan); warna status digelapkan.
+     */
+    fun aksen(c: Color): Color = when {
+        gelap -> c
+        c == Warna.Lime -> Warna.Tinta
+        else -> lerp(c, Color.Black, 0.42f)
+    }
 }
 
 private val gayaGelap = Gaya(Warna.Malam, Warna.MalamKartu, Warna.MalamKartu2, Color(0xFF2E2E3B), Color(0xFFF4F2FF), Color(0xFF8C8A99), true)
-private val gayaTerang = Gaya(Color(0xFFF3F3F7), Color.White, Color(0xFFECECF2), Color(0xFFDDDCE5), Warna.Tinta, Color(0xFF6B6A78), false)
+private val gayaTerang = Gaya(Color(0xFFE9EBF0), Color.White, Color(0xFFEEF0F4), Color(0xFFC9CCD6), Warna.Tinta, Color(0xFF5A5D6A), false)
 
 val LocalGaya = staticCompositionLocalOf { gayaGelap }
 
