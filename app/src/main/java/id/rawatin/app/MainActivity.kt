@@ -46,6 +46,10 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import id.rawatin.app.notif.Notif
+import id.rawatin.app.ui.Bentuk
+import id.rawatin.app.ui.BentukKecil
+import id.rawatin.app.ui.kisiSiber
+import id.rawatin.app.ui.tepiSiber
 import id.rawatin.app.ui.Layar
 import id.rawatin.app.ui.Navigator
 import id.rawatin.app.ui.layar.LayarArsip
@@ -113,7 +117,8 @@ private fun Utama(app: RawatinApp, onTema: (String) -> Unit, onKeluar: () -> Uni
 
     BackHandler(enabled = nav.tumpukan.size > 1 || nav.kini != Layar.Beranda) { nav.kembali() }
 
-    Column(Modifier.fillMaxSize().background(g.latar)) {
+    // Latar futuristik: kisi halus + pendar neon dari pojok atas.
+    Column(Modifier.fillMaxSize().background(g.latar).kisiSiber(g.garis.copy(alpha = if (g.gelap) 0.28f else 0.5f), pendar = Warna.Lime.copy(alpha = if (g.gelap) 0.10f else 0.16f))) {
         Box(Modifier.weight(1f)) {
             AnimatedContent(nav.kini, transitionSpec = { fadeIn() togetherWith fadeOut() }, label = "layar") { l ->
                 when (l) {
@@ -152,8 +157,9 @@ private fun BilahBawah(nav: Navigator) {
             .fillMaxWidth()
             .navigationBarsPadding()
             .padding(horizontal = 14.dp, vertical = 10.dp)
-            .clip(RoundedCornerShape(24.dp))
+            .clip(Bentuk)
             .background(if (g.gelap) Warna.MalamKartu else Color.White)
+            .tepiSiber(g.garis, g.aksen(Warna.Lime).copy(alpha = 0.85f), Bentuk.potong, Bentuk.bulat)
             .padding(6.dp),
         horizontalArrangement = Arrangement.SpaceBetween,
     ) {
@@ -162,8 +168,9 @@ private fun BilahBawah(nav: Navigator) {
             Column(
                 Modifier
                     .weight(1f)
-                    .clip(RoundedCornerShape(16.dp))
+                    .clip(BentukKecil)
                     .background(if (aktif) Warna.Lime.copy(alpha = if (g.gelap) 0.14f else 0.3f) else Color.Transparent)
+                    .then(if (aktif) Modifier.tepiSiber(Color.Transparent, g.aksen(Warna.Lime), BentukKecil.potong, BentukKecil.bulat) else Modifier)
                     .clickable { nav.tab(l) }
                     .padding(vertical = 8.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,

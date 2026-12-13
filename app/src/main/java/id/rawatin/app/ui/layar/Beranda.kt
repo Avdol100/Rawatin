@@ -138,7 +138,7 @@ fun LayarBeranda(app: RawatinApp, nav: Navigator) {
                 else -> "Barang-barangmu lagi prima. Slay!"
             }
             val tTinta = teksDi(warna)
-            KartuBrutal(warna = warna, padding = PaddingValues(16.dp), onClick = {
+            KartuBrutal(Modifier, warna = warna, padding = PaddingValues(16.dp), onClick = {
                 when {
                     aset.isEmpty() -> nav.ke(Layar.AsetBaru())
                     telat == 0 && rusakBuka > 0 -> nav.ke(Layar.Rusak)

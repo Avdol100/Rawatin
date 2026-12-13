@@ -61,8 +61,9 @@ import id.rawatin.app.domain.Fmt
 import id.rawatin.app.ui.theme.LocalGaya
 import id.rawatin.app.ui.theme.Warna
 
-val Bentuk = RoundedCornerShape(20.dp)
-val BentukKecil = RoundedCornerShape(14.dp)
+/** Bentuk panel futuristik: dua sudut terpotong miring. Dipakai semua kartu & tombol. */
+val Bentuk = BentukSiber(potong = 16.dp, bulat = 10.dp)
+val BentukKecil = BentukSiber(potong = 10.dp, bulat = 7.dp)
 
 /**
  * Skala ukuran tetap supaya proporsi seragam di semua layar.
@@ -120,7 +121,7 @@ fun KartuBrutal(
     modifier: Modifier = Modifier,
     warna: Color? = null,
     @Suppress("UNUSED_PARAMETER") bayangan: Dp = 0.dp,
-    bentuk: RoundedCornerShape = Bentuk,
+    bentuk: BentukSiber = Bentuk,
     onClick: (() -> Unit)? = null,
     padding: PaddingValues = PaddingValues(16.dp),
     content: @Composable ColumnScope.() -> Unit,
@@ -132,6 +133,10 @@ fun KartuBrutal(
             .fillMaxWidth()
             .clip(bentuk)
             .background(warna ?: g.kartu)
+            .then(
+                if (warna == null) Modifier.tepiSiber(g.garis, g.aksen(Warna.Lime).copy(alpha = 0.85f), bentuk.potong, bentuk.bulat)
+                else Modifier.kisiSiber(teksDi(warna).copy(alpha = 0.07f), jarak = 22.dp).garisBahaya(teksDi(warna).copy(alpha = 0.5f))
+            )
             .padding(padding),
         content = content,
     )
@@ -240,6 +245,7 @@ fun Judul(teks: String, modifier: Modifier = Modifier, sub: String? = null) {
     val g = LocalGaya.current
     Column(modifier) {
         Text(teks, style = MaterialTheme.typography.headlineMedium, color = g.teks)
+        Box(Modifier.padding(top = 4.dp, bottom = 4.dp).size(120.dp, 10.dp).garisJudul(g.aksen(Warna.Lime), g.aksen(Warna.Lime).copy(alpha = 0.5f)))
         if (sub != null) Text(sub, style = MaterialTheme.typography.bodyMedium, color = g.teksLembut)
     }
 }
@@ -248,7 +254,10 @@ fun Judul(teks: String, modifier: Modifier = Modifier, sub: String? = null) {
 fun SubJudul(teks: String, modifier: Modifier = Modifier, aksi: String? = null, onAksi: () -> Unit = {}) {
     val g = LocalGaya.current
     Row(modifier.fillMaxWidth().padding(top = 20.dp, bottom = 10.dp), verticalAlignment = Alignment.CenterVertically) {
-        Text(teks, style = MaterialTheme.typography.titleLarge, color = g.teks, modifier = Modifier.weight(1f))
+        Box(Modifier.size(4.dp, 18.dp).background(g.aksen(Warna.Lime)))
+        Spacer(Modifier.width(8.dp))
+        Text(teks, style = MaterialTheme.typography.titleLarge, color = g.teks)
+        Box(Modifier.weight(1f).padding(start = 12.dp).height(12.dp).garisJudul(g.aksen(Warna.Lime), g.garis))
         if (aksi != null) Text(
             aksi, style = MaterialTheme.typography.labelLarge, color = g.aksen(Warna.Lime),
             modifier = Modifier.clip(BentukKecil).clickable(onClick = onAksi).padding(6.dp),
@@ -347,8 +356,11 @@ fun BarisInfo(label: String, nilai: String) {
 fun Kosong(ikon: ImageVector, judul: String, sub: String, modifier: Modifier = Modifier, aksi: String? = null, onAksi: () -> Unit = {}) {
     val g = LocalGaya.current
     Column(modifier.fillMaxWidth().padding(vertical = 20.dp, horizontal = 24.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-        KotakIkon(ikon, Warna.Lime, Ukuran.ikonBesar)
-        Spacer(Modifier.height(12.dp))
+        Box(
+            Modifier.size(Ukuran.ikonBesar * 1.9f).cincinHud(g.aksen(Warna.Lime).copy(alpha = 0.7f), g.aksen(Warna.Biru).copy(alpha = 0.55f)),
+            contentAlignment = Alignment.Center,
+        ) { KotakIkon(ikon, Warna.Lime, Ukuran.ikonBesar) }
+        Spacer(Modifier.height(8.dp))
         Text(judul, style = MaterialTheme.typography.titleLarge, color = g.teks, textAlign = TextAlign.Center)
         Text(sub, style = MaterialTheme.typography.bodyMedium, color = g.teksLembut, textAlign = TextAlign.Center, modifier = Modifier.padding(top = 4.dp))
         if (aksi != null) {
