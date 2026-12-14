@@ -1,9 +1,10 @@
 # Rawatin
 
 Aplikasi Android untuk mencatat dan merawat barang rumah tangga: motor, mobil, sepeda, laptop, rumah, dan isi rumah.
-Gratis, tanpa iklan, ringan (APK rilis ± 2,4 MB, Android 8.0 ke atas).
+Gratis, tanpa iklan, tanpa akun, 100% offline, ringan (APK rilis ± 1,6 MB, Android 8.0 ke atas).
+Tampilan bergaya cyberpunk dengan mode gelap dan terang, bahasa Indonesia dan Inggris.
 
-Dokumen acuan: PRD (`PRD Aplikasi Pendataan dan Perawatan Aset`) dan `Rancangan Teknis Rawatin` (Claude Docs).
+![Tampilan mode terang](dokumentasi/mode-terang.png)
 
 ## Pasang cepat
 
@@ -36,4 +37,4 @@ Untuk rilis ke Play Store: buat kunci rilis sendiri, ganti `signingConfig` di `a
 | `domain/` | Aturan murni: kategori & jadwal bawaan, hitungan jatuh tempo (waktu / km / mana yang duluan), aturan pengingat |
 | `data/` | Database lokal Room, semua proses bisnis (`Repo.kt`), ekspor CSV, cadangan & pulihkan (`Cadangan.kt`) |
 | `notif/` | Pengingat harian (WorkManager), seluruhnya di HP |
-| `ui/` | Tema Gen-Z (neo-brutal), komponen, semua layar |
+| `ui/` | Tema cyberpunk (gelap & terang), komponen bersama, semua layar |
